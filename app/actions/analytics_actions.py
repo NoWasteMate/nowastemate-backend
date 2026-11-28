@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 
 from app.firebase import store, firestore
-from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk
+from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk, ProductInsight, ProductInsightType, InsightScope
 from app.models.Product import ProductOutcome, WasteReason
 from app.models.ProduceItem import ProduceItem
 from app.actions.family_actions import family_actions
@@ -35,6 +35,8 @@ AVOIDABLE_POINTS = 40
 BAYESIAN_WEIGHT = 10
 
 MIN_MARKED = 5
+# Our chosen minimum of finished units of one product type before an insight shows
+INSIGHT_MIN_MARKED = 3
 MIN_ELIGIBLE = 5
 SNAPSHOT_MAX_AGE = timedelta(days=1)
 DEFAULT_WASTE_RATE = 0.15
@@ -556,7 +558,7 @@ class AnalyticsActions:
         if score <= 95:
             return WasteRating.great
         return WasteRating.excellent
-    
+
     #ref https://firebase.google.com/docs/firestore/manage-data/add-data#python_14
     def post_picked_produce(self, uid: str, produceItem: ProduceItem):
         #navigate to the specific predicted item, autocreates if missing
@@ -650,5 +652,52 @@ class AnalyticsActions:
         if risk == WasteRisk.low:
             return WasteRisk.medium
         return WasteRisk.high
+
+    # Product Insight methods section
+    # Picks the type of Add Product card for a Product Type, based on how the user's previous ones were used up or thrown out
+    # Adds up every finished unit (eaten, used in a recipe or thrown out) and works out what percent got thrown out
+    # Enough finished with a low percent thrown out gets "Great Job", otherwise no card
+    def get_product_insights(self, uid: str, product_type: str):
+        products_ref = (
+            store.collection("users")
+            .document(uid)
+            .collection("products")
+        )
+        query = products_ref.where(filter=firestore.FieldFilter("productType", "==", product_type))
+
+        marked = 0
+        wasted = 0
+
+        for document in query.stream():
+            data = document.to_dict()
+            outcome = data.get("outcome")
+            reason = data.get("wasteReason")
+            items = data.get("quantity") or 1
+
+            # make sure it has been finished, still active ones get skipped
+            if outcome not in finished_outcomes:
+                continue
+
+            # added by mistake was never real food so it doesn't count
+            if reason == WasteReason.addedByMistake.value:
+                continue
+
+            marked += items
+            if outcome == ProductOutcome.wasted.value:
+                wasted += items
+
+        # no finished items means nothing thrown out, and avoids dividing by zero
+        waste_percent = 0
+        if marked > 0:
+            waste_percent = wasted / marked * 100
+
+        is_enough_marked = marked >= INSIGHT_MIN_MARKED
+        is_low_waste = waste_percent < CATEGORY_MIN_WASTE_PERCENT
+
+        insight = None
+        if is_enough_marked and is_low_waste:
+            insight = ProductInsightType.greatJob
+
+        return ProductInsight(insight=insight, scope=InsightScope.user)
 
 analytics_actions = AnalyticsActions()
