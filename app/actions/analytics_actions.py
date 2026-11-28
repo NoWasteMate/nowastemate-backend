@@ -37,6 +37,8 @@ BAYESIAN_WEIGHT = 10
 MIN_MARKED = 5
 # Our chosen minimum of finished units of one product type before an insight shows
 INSIGHT_MIN_MARKED = 3
+# chosen minimum of thrown out units with a reason before a warning card shows
+INSIGHT_MIN_WASTED = 2
 MIN_ELIGIBLE = 5
 SNAPSHOT_MAX_AGE = timedelta(days=1)
 DEFAULT_WASTE_RATE = 0.15
@@ -50,6 +52,15 @@ MEDIUM_RISK_DAYS = 5
 CATEGORY_ABOVE_AVERAGE_FACTOR = 1.5
 # and high enough to matter, so careful users aren't flagged over small numbers
 CATEGORY_MIN_WASTE_PERCENT = 25
+
+reason_to_insight = {
+    WasteReason.forgot.value: ProductInsightType.easilyForgotten,
+    WasteReason.expired.value: ProductInsightType.easilyForgotten,
+    WasteReason.spoiledEarly.value: ProductInsightType.spoiledEarly,
+    WasteReason.boughtTooMuch.value: ProductInsightType.overbought,
+    WasteReason.storedWrong.value: ProductInsightType.storedIncorrectly,
+    WasteReason.badQuality.value: ProductInsightType.arrivedDamaged,
+}
 
 AVOIDABLE_REASONS = [
     WasteReason.expired.value,
@@ -656,6 +667,7 @@ class AnalyticsActions:
     # Product Insight methods section
     # Picks the type of Add Product card for a Product Type, based on how the user's previous ones were used up or thrown out
     # Adds up every finished unit (eaten, used in a recipe or thrown out) and works out what percent got thrown out
+    # A high percent thrown out with enough reasons gets the warning for the most common reason
     # Enough finished with a low percent thrown out gets "Great Job", otherwise no card
     def get_product_insights(self, uid: str, product_type: str):
         products_ref = (
@@ -667,6 +679,8 @@ class AnalyticsActions:
 
         marked = 0
         wasted = 0
+        wasted_by_insight = {}
+        latest_by_insight = {}
 
         for document in query.stream():
             data = document.to_dict()
@@ -683,21 +697,61 @@ class AnalyticsActions:
                 continue
 
             marked += items
-            if outcome == ProductOutcome.wasted.value:
-                wasted += items
+            if outcome != ProductOutcome.wasted.value:
+                continue
+
+            wasted += items
+
+            # other or no reason still counts as thrown out but never picks a card
+            reason_insight = reason_to_insight.get(reason)
+            if reason_insight is None:
+                continue
+
+            previous_units = wasted_by_insight.get(reason_insight, 0)
+            wasted_by_insight[reason_insight] = previous_units + items
+
+            outcome_at = data.get("outcomeAt")
+            latest = latest_by_insight.get(reason_insight)
+            if latest is None or outcome_at > latest:
+                latest_by_insight[reason_insight] = outcome_at
 
         # no finished items means nothing thrown out, and avoids dividing by zero
         waste_percent = 0
         if marked > 0:
             waste_percent = wasted / marked * 100
 
+        wasted_with_reason = sum(wasted_by_insight.values())
+
         is_enough_marked = marked >= INSIGHT_MIN_MARKED
         is_low_waste = waste_percent < CATEGORY_MIN_WASTE_PERCENT
+        is_enough_wasted = wasted_with_reason >= INSIGHT_MIN_WASTED
 
         insight = None
         if is_enough_marked and is_low_waste:
             insight = ProductInsightType.greatJob
+        if not is_low_waste and is_enough_wasted:
+            insight = self.pick_insight_from_waste_reasons(wasted_by_insight, latest_by_insight)
 
         return ProductInsight(insight=insight, scope=InsightScope.user)
+
+    # Picks the warning card for the most common reason this product gets thrown out.
+    # A tie goes to whichever was thrown out more recent
+    def pick_insight_from_waste_reasons(self, wasted_by_insight: dict, latest_by_insight: dict):
+        best_insight = None
+        best_units = 0
+        best_time = None
+
+        for insight in wasted_by_insight:
+            units = wasted_by_insight[insight]
+            latest_time = latest_by_insight[insight]
+            is_more_units = units > best_units
+            is_tie_and_later = units == best_units and latest_time > best_time
+
+            if is_more_units or is_tie_and_later:
+                best_insight = insight
+                best_units = units
+                best_time = latest_time
+
+        return best_insight
 
 analytics_actions = AnalyticsActions()
