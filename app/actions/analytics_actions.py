@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from fastapi import HTTPException
 
 from app.firebase import store, firestore
-from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk
+from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk, ProductInsight, ProductInsightType, InsightScope
 from app.models.Product import ProductOutcome, WasteReason
 from app.models.ProduceItem import ProduceItem
 from app.actions.family_actions import family_actions
@@ -35,6 +35,10 @@ AVOIDABLE_POINTS = 40
 BAYESIAN_WEIGHT = 10
 
 MIN_MARKED = 5
+# Our chosen minimum of finished units of one product type before an insight shows
+INSIGHT_MIN_MARKED = 3
+# chosen minimum of thrown out units with a reason before a warning card shows
+INSIGHT_MIN_WASTED = 2
 MIN_ELIGIBLE = 5
 SNAPSHOT_MAX_AGE = timedelta(days=1)
 DEFAULT_WASTE_RATE = 0.15
@@ -47,7 +51,16 @@ MEDIUM_RISK_DAYS = 5
 # Our chosen rule for an often wasted category: well above the user's own waste rate
 CATEGORY_ABOVE_AVERAGE_FACTOR = 1.5
 # and high enough to matter, so careful users aren't flagged over small numbers
-CATEGORY_MIN_WASTE_PERCENT = 25
+MIN_WASTE_PERCENT = 25
+
+reason_to_insight = {
+    WasteReason.forgot.value: ProductInsightType.easilyForgotten,
+    WasteReason.expired.value: ProductInsightType.easilyForgotten,
+    WasteReason.spoiledEarly.value: ProductInsightType.spoiledEarly,
+    WasteReason.boughtTooMuch.value: ProductInsightType.overbought,
+    WasteReason.storedWrong.value: ProductInsightType.storedIncorrectly,
+    WasteReason.badQuality.value: ProductInsightType.arrivedDamaged,
+}
 
 AVOIDABLE_REASONS = [
     WasteReason.expired.value,
@@ -556,7 +569,7 @@ class AnalyticsActions:
         if score <= 95:
             return WasteRating.great
         return WasteRating.excellent
-    
+
     #ref https://firebase.google.com/docs/firestore/manage-data/add-data#python_14
     def post_picked_produce(self, uid: str, produceItem: ProduceItem):
         #navigate to the specific predicted item, autocreates if missing
@@ -629,7 +642,7 @@ class AnalyticsActions:
                 # same percentages as the category waste chart, so the user can see why
                 category_waste_percent = category_waste.get(data.get("category"), 0)
                 is_above_average = category_waste_percent > above_average_percent
-                is_high_enough = category_waste_percent >= CATEGORY_MIN_WASTE_PERCENT
+                is_high_enough = category_waste_percent >= MIN_WASTE_PERCENT
                 category_often_wasted = is_above_average and is_high_enough
                 if category_often_wasted:
                     risk = self.raise_waste_risk(risk)
@@ -650,5 +663,126 @@ class AnalyticsActions:
         if risk == WasteRisk.low:
             return WasteRisk.medium
         return WasteRisk.high
+
+    # Product Insight methods section
+    # Picks the Add Product card for a Product Type from the user's own history first -> Family -> Global (TODO)
+    # Needs enough finished items to show either a warning card or "Great Job"
+    def get_product_insights(self, uid: str, product_type: str):
+        user_history = self.count_product_type_history([uid], product_type)
+        if user_history["marked"] >= INSIGHT_MIN_MARKED:
+            insight = self.pick_insight_from_history(user_history)
+            return ProductInsight(insight=insight, scope=InsightScope.user)
+
+        # a Family need 2 or more
+        family_uids = family_actions.get_family_uids(uid)
+        if family_uids is None or len(family_uids) < 2:
+            return ProductInsight(insight=None, scope=InsightScope.user)
+
+        family_history = self.count_product_type_history(family_uids, product_type)
+        if family_history["marked"] < INSIGHT_MIN_MARKED:
+            return ProductInsight(insight=None, scope=InsightScope.user)
+
+        insight = self.pick_insight_from_history(family_history)
+        return ProductInsight(insight=insight, scope=InsightScope.family)
+
+    # Adds up every finished unit of a Product Type across these users, and what got thrown out for each warning card
+    def count_product_type_history(self, uids: list[str], product_type: str):
+        marked = 0
+        wasted = 0
+        wasted_by_insight = {}
+        latest_by_insight = {}
+
+        for member_uid in uids:
+            products_ref = (
+                store.collection("users")
+                .document(member_uid)
+                .collection("products")
+            )
+            query = products_ref.where(filter=firestore.FieldFilter("productType", "==", product_type))
+
+            for document in query.stream():
+                data = document.to_dict()
+                outcome = data.get("outcome")
+                reason = data.get("wasteReason")
+                items = data.get("quantity") or 1
+
+                # make sure it has been finished, still active ones get skipped
+                if outcome not in finished_outcomes:
+                    continue
+
+                # added by mistake was never real food so it doesn't count
+                if reason == WasteReason.addedByMistake.value:
+                    continue
+
+                marked += items
+                if outcome != ProductOutcome.wasted.value:
+                    continue
+
+                wasted += items
+
+                # other or no reason still counts as thrown out but never picks a card
+                reason_insight = reason_to_insight.get(reason)
+                if reason_insight is None:
+                    continue
+
+                previous_units = wasted_by_insight.get(reason_insight, 0)
+                wasted_by_insight[reason_insight] = previous_units + items
+
+                outcome_at = data.get("outcomeAt")
+                latest = latest_by_insight.get(reason_insight)
+                if latest is None or outcome_at > latest:
+                    latest_by_insight[reason_insight] = outcome_at
+
+        return {
+            "marked": marked,
+            "wasted": wasted,
+            "wasted_by_insight": wasted_by_insight,
+            "latest_by_insight": latest_by_insight,
+        }
+
+    # Great Job when little gets thrown out, a warning card when a lot does and there are enough reasons
+    def pick_insight_from_history(self, history: dict):
+        marked = history["marked"]
+        wasted = history["wasted"]
+        wasted_by_insight = history["wasted_by_insight"]
+        latest_by_insight = history["latest_by_insight"]
+
+        # no finished items means nothing thrown out, and avoids dividing by zero
+        waste_percent = 0
+        if marked > 0:
+            waste_percent = wasted / marked * 100
+
+        wasted_with_reason = sum(wasted_by_insight.values())
+
+        is_low_waste = waste_percent < MIN_WASTE_PERCENT
+        is_enough_wasted = wasted_with_reason >= INSIGHT_MIN_WASTED
+
+        insight = None
+        if is_low_waste:
+            insight = ProductInsightType.greatJob
+        if not is_low_waste and is_enough_wasted:
+            insight = self.pick_insight_from_waste_reasons(wasted_by_insight, latest_by_insight)
+
+        return insight
+
+    # Picks the warning card for the most common reason this product gets thrown out.
+    # A tie goes to whichever was thrown out more recent
+    def pick_insight_from_waste_reasons(self, wasted_by_insight: dict, latest_by_insight: dict):
+        best_insight = None
+        best_units = 0
+        best_time = None
+
+        for insight in wasted_by_insight:
+            units = wasted_by_insight[insight]
+            latest_time = latest_by_insight[insight]
+            is_more_units = units > best_units
+            is_tie_and_later = units == best_units and latest_time > best_time
+
+            if is_more_units or is_tie_and_later:
+                best_insight = insight
+                best_units = units
+                best_time = latest_time
+
+        return best_insight
 
 analytics_actions = AnalyticsActions()
