@@ -80,6 +80,8 @@ for key, synonyms in EXTRA_SYNONYMS.items():
 #https://stackoverflow.com/questions/1024847/how-can-i-add-new-keys-to-a-dictionary
 #https://stackoverflow.com/questions/7165749/open-file-in-a-relative-location-in-python
 
+#we grab the values from the csv and attach them to the existing product types, that was they can easily be displayed in the frontend.
+
 file_dir = os.path.dirname(os.path.realpath('__file__'))
 print (file_dir)
 file_name = os.path.join(file_dir, "vocabulary/produce_guidance.csv")
@@ -87,9 +89,20 @@ file_name = os.path.join(file_dir, "vocabulary/produce_guidance.csv")
 with open(file_name, 'r') as data:
   for line in csv.DictReader(data):
     if line["match_key"] in PRODUCT_TYPES:
-        PRODUCT_TYPES[line["match_key"]["pantryGuidance"]] = line["Pantry_Guidance"]
+        PRODUCT_TYPES[line["match_key"]]["pantryGuidance"] = line["Pantry_Guidance"]
+        PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"] = line["Fridge_Guidance"]
+        PRODUCT_TYPES[line["match_key"]]["pantryTips"] = line["Pantry_tips"]
+        PRODUCT_TYPES[line["match_key"]]["fridgeTips"] = line["Refrigerate_tips"]
+
+        print(PRODUCT_TYPES[line["match_key"]]["pantryGuidance"])
+        print(PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"])
+        print(PRODUCT_TYPES[line["match_key"]]["pantryTips"])
+        print(PRODUCT_TYPES[line["match_key"]]["fridgeTips"])
+    else:
+       print(f'{line["match_key"]} was not found and should be reviewed')
         
 
 
 # Bump when the list changes so the app only downloads a new copy when needed
-VERSION = 2
+#bumped to 3 with the produce_guidance list added
+VERSION = 3
