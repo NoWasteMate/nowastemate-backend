@@ -346,6 +346,11 @@ class ProductActions:
                 "synonyms": product_type["synonyms"],
                 "parents": product_type["parents"],
                 "category": product_type["category"],
+                #all fields only have potential value so we do a get, rest is handled by frontend if missing 
+                "pantryGuidance": product_type.get("pantryGuidance"),
+                "fridgeGuidance": product_type.get("fridgeGuidance"),
+                "pantryTips": product_type.get("pantryTips"),
+                "fridgeTips": product_type.get("fridgeTips")
             })
 
         return {"version": VERSION, "types": types}

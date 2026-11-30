@@ -1,4 +1,6 @@
 from app.vocabulary.off_product_types import OFF_PRODUCT_TYPES
+import csv
+import os
 
 PRODUCT_TYPES = OFF_PRODUCT_TYPES
 
@@ -73,5 +75,42 @@ EXTRA_SYNONYMS = {
 for key, synonyms in EXTRA_SYNONYMS.items():
     PRODUCT_TYPES[key]["synonyms"].extend(synonyms)
 
+#ref https://www.geeksforgeeks.org/python/load-csv-data-into-list-and-dictionary-using-python/
+#https://stackoverflow.com/questions/1602934/check-if-a-given-key-already-exists-in-a-dictionary
+#https://stackoverflow.com/questions/1024847/how-can-i-add-new-keys-to-a-dictionary
+#https://stackoverflow.com/questions/7165749/open-file-in-a-relative-location-in-python
+#https://stackoverflow.com/a/55679854
+#we grab the values from the csv and attach them to the existing product types, that was they can easily be displayed in the frontend.
+
+file_dir = os.path.dirname(os.path.realpath(__file__))
+print (file_dir)
+file_name = os.path.join(file_dir, "produce_guidance.csv")
+
+with open(file_name, 'r') as data:
+  for line in csv.DictReader(data):
+    if line["match_key"] in PRODUCT_TYPES:
+        
+        #https://discuss.python.org/t/import-csv-null-values/50280/3
+        #noticed that the objects were coming in with empty string instead of just null which was breaking the checks in frontend
+        #call in get_product_types handles setting the field regardless, but this will ensure it is null if no data is found
+        
+        if line["Pantry_Guidance"] != "":
+            PRODUCT_TYPES[line["match_key"]]["pantryGuidance"] = line["Pantry_Guidance"]
+        
+        if line["Pantry_Guidance"] != "":
+            PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"] = line["Fridge_Guidance"]
+        
+        if line["Pantry_tips"] != "":
+            PRODUCT_TYPES[line["match_key"]]["pantryTips"] = line["Pantry_tips"]
+
+        if line["Refrigerate_tips"] != "":
+            PRODUCT_TYPES[line["match_key"]]["fridgeTips"] = line["Refrigerate_tips"]
+
+    else:
+       print(f'{line["match_key"]} was not found and should be reviewed')
+        
+
+
 # Bump when the list changes so the app only downloads a new copy when needed
-VERSION = 2
+#bumped to 3 with the produce_guidance list added
+VERSION = 3
