@@ -79,12 +79,12 @@ for key, synonyms in EXTRA_SYNONYMS.items():
 #https://stackoverflow.com/questions/1602934/check-if-a-given-key-already-exists-in-a-dictionary
 #https://stackoverflow.com/questions/1024847/how-can-i-add-new-keys-to-a-dictionary
 #https://stackoverflow.com/questions/7165749/open-file-in-a-relative-location-in-python
-
+#https://stackoverflow.com/a/55679854
 #we grab the values from the csv and attach them to the existing product types, that was they can easily be displayed in the frontend.
 
-file_dir = os.path.dirname(os.path.realpath('__file__'))
+file_dir = os.path.dirname(os.path.realpath(__file__))
 print (file_dir)
-file_name = os.path.join(file_dir, "vocabulary/produce_guidance.csv")
+file_name = os.path.join(file_dir, "produce_guidance.csv")
 
 with open(file_name, 'r') as data:
   for line in csv.DictReader(data):
