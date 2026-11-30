@@ -89,15 +89,23 @@ file_name = os.path.join(file_dir, "vocabulary/produce_guidance.csv")
 with open(file_name, 'r') as data:
   for line in csv.DictReader(data):
     if line["match_key"] in PRODUCT_TYPES:
-        PRODUCT_TYPES[line["match_key"]]["pantryGuidance"] = line["Pantry_Guidance"]
-        PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"] = line["Fridge_Guidance"]
-        PRODUCT_TYPES[line["match_key"]]["pantryTips"] = line["Pantry_tips"]
-        PRODUCT_TYPES[line["match_key"]]["fridgeTips"] = line["Refrigerate_tips"]
+        
+        #https://discuss.python.org/t/import-csv-null-values/50280/3
+        #noticed that the objects were coming in with empty string instead of just null which was breaking the checks in frontend
+        #call in get_product_types handles setting the field regardless, but this will ensure it is null if no data is found
+        
+        if line["Pantry_Guidance"] != "":
+            PRODUCT_TYPES[line["match_key"]]["pantryGuidance"] = line["Pantry_Guidance"]
+        
+        if line["Pantry_Guidance"] != "":
+            PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"] = line["Fridge_Guidance"]
+        
+        if line["Pantry_tips"] != "":
+            PRODUCT_TYPES[line["match_key"]]["pantryTips"] = line["Pantry_tips"]
 
-        print(PRODUCT_TYPES[line["match_key"]]["pantryGuidance"])
-        print(PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"])
-        print(PRODUCT_TYPES[line["match_key"]]["pantryTips"])
-        print(PRODUCT_TYPES[line["match_key"]]["fridgeTips"])
+        if line["Refrigerate_tips"] != "":
+            PRODUCT_TYPES[line["match_key"]]["fridgeTips"] = line["Refrigerate_tips"]
+
     else:
        print(f'{line["match_key"]} was not found and should be reviewed')
         
