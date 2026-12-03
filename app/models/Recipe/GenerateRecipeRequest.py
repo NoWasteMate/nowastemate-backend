@@ -10,3 +10,4 @@ class GenerateRecipeRequest(BaseModel):
     maxTotalTime: Optional[int] = None
     servings: Optional[int] = None
     expiringFirst: bool = False
+    dishIdea: Optional[str] = None

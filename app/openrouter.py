@@ -60,6 +60,9 @@ FLAVOUR_RULES = """
 # Profile restrictions that are a diet to follow. Everything else (Egg, Peanut, ...) is an ingredient to avoid
 DIETS = {"Keto", "Paleo", "Pescetarian", "Raw", "Vegan", "Vegetarian"}
 
+# Cut off so a long search can't take over the prompt
+DISH_IDEA_MAX_LENGTH = 30
+
 
 def build_generation_options_rules(options: GenerateRecipeRequest, dietary_restrictions: list[str]):
     avoided_ingredients = []
@@ -72,6 +75,11 @@ def build_generation_options_rules(options: GenerateRecipeRequest, dietary_restr
 
     rules = []
 
+    # First so the dietary rules after it win if they clash, like a vegan searching chicken curry
+    if options.dishIdea:
+        # Double quotes swapped out so the search can't close the quotes around it and add its own rules
+        dish_idea = options.dishIdea.replace('"', "'")[:DISH_IDEA_MAX_LENGTH]
+        rules.append(f'- The user asked for "{dish_idea}". Make that dish instead of picking one, using the products that belong in it. It can include ingredients that aren\'t in the products.')
     if avoided_ingredients:
         rules.append(f"- The recipe must not contain {', '.join(avoided_ingredients)}, including in pantry staples and sauces. Leave out any product that does.")
     if diets:
