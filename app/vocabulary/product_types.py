@@ -97,7 +97,7 @@ with open(file_name, 'r') as data:
         if line["Pantry_Guidance"] != "":
             PRODUCT_TYPES[line["match_key"]]["pantryGuidance"] = line["Pantry_Guidance"]
         
-        if line["Pantry_Guidance"] != "":
+        if line["Fridge_Guidance"] != "":
             PRODUCT_TYPES[line["match_key"]]["fridgeGuidance"] = line["Fridge_Guidance"]
         
         if line["Pantry_tips"] != "":
@@ -112,5 +112,5 @@ with open(file_name, 'r') as data:
 
 
 # Bump when the list changes so the app only downloads a new copy when needed
-#bumped to 3 with the produce_guidance list added
-VERSION = 3
+#bumped to 3 and 4 with the produce_guidance list added
+VERSION = 4
