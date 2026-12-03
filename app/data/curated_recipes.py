@@ -7,7 +7,6 @@ CURATED_RECIPES = [
         "prepTime": 2,
         "cookTime": 5,
         "servings": 1,
-        "difficulty": "easy",
         "ingredientsUsed": 3,
         "ingredients": [
             {"name": "eggs", "quantity": 3, "unit": "", "productType": "egg"},
@@ -27,7 +26,6 @@ CURATED_RECIPES = [
         "prepTime": 10,
         "cookTime": 15,
         "servings": 2,
-        "difficulty": "easy",
         "ingredientsUsed": 4,
         "ingredients": [
             {"name": "chicken", "quantity": 250, "unit": "g", "productType": "chicken"},
@@ -49,7 +47,6 @@ CURATED_RECIPES = [
         "prepTime": 5,
         "cookTime": 15,
         "servings": 2,
-        "difficulty": "easy",
         "ingredientsUsed": 3,
         "ingredients": [
             {"name": "pasta", "quantity": 200, "unit": "g", "productType": "pasta"},
@@ -69,7 +66,6 @@ CURATED_RECIPES = [
         "prepTime": 10,
         "cookTime": 25,
         "servings": 4,
-        "difficulty": "easy",
         "ingredientsUsed": 3,
         "ingredients": [
             {"name": "potatoes", "quantity": 3, "unit": "", "productType": "potato"},
@@ -89,7 +85,6 @@ CURATED_RECIPES = [
         "prepTime": 3,
         "cookTime": 6,
         "servings": 1,
-        "difficulty": "easy",
         "ingredientsUsed": 3,
         "ingredients": [
             {"name": "bread", "quantity": 2, "unit": "slices", "productType": "bread"},

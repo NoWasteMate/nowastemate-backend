@@ -137,8 +137,6 @@ class RecipeActions:
             recipe_json.servings = options.servings
         if options.mealType:
             recipe_json.category = options.mealType
-        if options.difficulty:
-            recipe_json.difficulty = options.difficulty.value
 
         products_by_id = {}
         for product in products:

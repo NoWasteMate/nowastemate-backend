@@ -78,8 +78,6 @@ def build_generation_options_rules(options: GenerateRecipeRequest, dietary_restr
         rules.append(f"- The recipe must follow these diets: {', '.join(diets)}.")
     if options.mealType:
         rules.append(f'- category must be "{options.mealType.value}". Only use the products that suit this kind of dish.')
-    if options.difficulty:
-        rules.append(f'- difficulty must be "{options.difficulty.value}".')
     if options.maxTotalTime:
         rules.append(f"- prepTime plus cookTime must be {options.maxTotalTime} minutes or less.")
     if options.servings:
@@ -130,7 +128,6 @@ def generate_recipe(products: list[dict[str, Any]], options: GenerateRecipeReque
         - prepTime (integer)
         - cookTime (integer)
         - servings (integer)
-        - difficulty (string, exactly one of: "easy", "medium", "hard")
         - ingredientsUsed(integer, how many ingredients used from products)
         - ingredients: list of objects with 'name'(str, the plain ingredient name with no brand, size or preparation, e.g. "chicken breast"), 'quantity'(int), 'unit' (str), and ONLY IF using provided product 'productId: string' otherwise 'productId: null'
         - instructions: list of strings
