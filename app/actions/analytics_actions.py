@@ -839,14 +839,34 @@ class AnalyticsActions:
         for i in PRODUCE_OPTIONS:
             collection_ref = store.collection("analytics").document("produceList").collection(i)
 
-            any_query = collection_ref.where("chosenProduce", "==", i)
-            count_query = any_query.count()
+            #get the count of objects equal to the same produce
+            equal_query = collection_ref.where("chosenProduce", "==", i)
+            count_query = equal_query.count()
             equal_result = count_query.get()
 
-            print("Count:", equal_result[0][0].value)
+            not_equal_query = collection_ref.where("chosenProduce", "!=", i)
+            count_query = not_equal_query.count()
+            not_equal_result = count_query.get()
 
+            total = equal_result[0][0].value + not_equal_result[0][0].value
+
+            if equal_result[0][0].value > 0.0:
+                percentage = equal_result[0][0].value / total
+            else:
+                percentage = "Cannot calculate percentage"
+
+            produce = {
+                "total": total,
+                "correct": equal_result[0][0].value,
+                "incorrect": not_equal_result[0][0].value,
+                "percentCorrect": percentage
+            }
+
+            performance[i] = produce
+        
+        return performance
             
-            #percentage = 
+            
             
 
 
