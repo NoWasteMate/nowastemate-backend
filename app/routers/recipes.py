@@ -3,6 +3,7 @@ from fastapi import APIRouter, Body, Depends
 from app.models.Recipe.Recipe import Recipe
 from app.models.Recipe.GenerateRecipeRequest import GenerateRecipeRequest
 from app.models.Recipe.AddRecipeFeedbackRequest import AddRecipeFeedbackRequest
+from app.models.Recipe.EditRecipeRequest import EditRecipeRequest
 from app.actions.authorization_actions import authorization_actions
 from app.actions.recipe_actions import recipe_actions
 
@@ -35,6 +36,10 @@ def get_all_recipes(user = Depends(authorization_actions.verify_user_token)):
 @router.delete("/deleteRecipe/{recipe_id}", description="Remove recipe from user by ID", tags=['Recipes'])
 def remove_recipe_by_id(recipe_id: str, user = Depends(authorization_actions.verify_user_token)):
     return recipe_actions.remove_recipe_by_id(user["uid"], recipe_id)
+
+@router.put("/editRecipe/{recipe_id}", description="Update a saved recipe's details, ingredients and steps", tags=['Recipes'])
+def edit_recipe(recipe_id: str, request: EditRecipeRequest, user = Depends(authorization_actions.verify_user_token)):
+    return recipe_actions.edit_recipe(user["uid"], recipe_id, request)
 
 @router.get("/suggestedRecipes", description="Return up to 3 pool recipes the user nearly has the products for", tags=['Recipes'])
 def get_suggested_recipes(user = Depends(authorization_actions.verify_user_token)):
