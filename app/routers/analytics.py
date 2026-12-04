@@ -52,3 +52,6 @@ def get_product_insights(productType: str, user = Depends(authorization_actions.
 def picked_produce(produceItem: ProduceItem, user = Depends(authorization_actions.verify_user_token)):
     return analytics_actions.post_picked_produce(user["uid"], produceItem)
 
+@router.get("/analytics/getClassificationOverview", tags=['Analytics'])
+def classification_stats(user = Depends(authorization_actions.verify_user_token)):
+    return analytics_actions.build_classification_stats()

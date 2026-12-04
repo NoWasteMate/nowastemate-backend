@@ -3,6 +3,9 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from google.cloud.firestore_v1.base_query import FieldFilter
+from google.cloud.firestore_v1 import aggregation
+
 from app.firebase import store, firestore
 from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk, ProductInsight, ProductInsightType, InsightScope
 from app.models.Product import ProductOutcome, WasteReason
@@ -67,6 +70,44 @@ AVOIDABLE_REASONS = [
     WasteReason.forgot.value,
     WasteReason.boughtTooMuch.value,
     WasteReason.storedWrong.value
+]
+
+PRODUCE_OPTIONS = [ 
+        "apple",
+        "banana",
+        "beetroot",
+        "cabbage",
+        "capsicum",
+        "carrot",
+        "cauliflower",
+        "chili pepper",
+        "corn",
+        "cucumber",
+        "eggplant",
+        "garlic",
+        "ginger",
+        "grapes",
+        "jalapeno",
+        "kiwi",
+        "lemon",
+        "lettuce",
+        "mango",
+        "onion",
+        "orange",
+        "paprika",
+        "pear",
+        "peas",
+        "pineapple",
+        "pomegranate",
+        "potato",
+        "raddish",
+        "soy beans",
+        "spinach",
+        "sweetcorn",
+        "sweetpotato",
+        "tomato",
+        "turnip",
+        "watermelon"
 ]
 
 class AnalyticsActions:
@@ -784,5 +825,29 @@ class AnalyticsActions:
                 best_time = latest_time
 
         return best_insight
+    
+
+    #refs
+    #https://firebase.google.com/docs/firestore/pipelines/stages/transformation/where
+    #https://firebase.google.com/docs/firestore/query-data/aggregation-queries
+    #https://stackoverflow.com/questions/65550168/get-number-of-documents-in-collection-firestore
+    def build_classification_stats(self):
+        
+        #want to add to full object at the end.
+        performance = {}
+        
+        for i in PRODUCE_OPTIONS:
+            collection_ref = store.collection("analytics").document("produceList").collection(i)
+
+            any_query = collection_ref.where("chosenProduce", "==", i)
+            count_query = any_query.count()
+            equal_result = count_query.get()
+
+            print("Count:", equal_result[0][0].value)
+
+            
+            #percentage = 
+            
+
 
 analytics_actions = AnalyticsActions()
