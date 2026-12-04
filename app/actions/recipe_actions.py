@@ -8,6 +8,7 @@ from app.data.curated_recipes import CURATED_RECIPES
 from app.models.Recipe.Recipe import Recipe
 from app.models.Recipe.GenerateRecipeRequest import GenerateRecipeRequest
 from app.models.Recipe.AddRecipeFeedbackRequest import AddRecipeFeedbackRequest
+from app.models.Recipe.EditRecipeRequest import EditRecipeRequest
 from app.models.Product import ProductOutcome
 from app.firebase import bucket, firestore, store
 
@@ -137,8 +138,6 @@ class RecipeActions:
             recipe_json.servings = options.servings
         if options.mealType:
             recipe_json.category = options.mealType
-        if options.difficulty:
-            recipe_json.difficulty = options.difficulty.value
 
         products_by_id = {}
         for product in products:
@@ -268,6 +267,23 @@ class RecipeActions:
             recipes_list.append({"id": document.id, **document.to_dict()})
 
         return recipes_list
+
+    def edit_recipe(self, uid: str, recipe_id: str, request: EditRecipeRequest):
+        recipe_ref = (
+            store.collection('users')
+            .document(uid)
+            .collection('recipes')
+            .document(recipe_id)
+        )
+
+        # The app clears the type on new or renamed ingredients, so only those get matched again
+        for ingredient in request.ingredients:
+            if not ingredient.productType:
+                product_type, _product_type_source = normalize_name(ingredient.name)
+                ingredient.productType = product_type
+
+        recipe_ref.update(request.model_dump())
+        return {"id": recipe_id, "message": "Recipe updated"}
 
     def remove_recipe_by_id(self, uid: str, recipe_id: str):
         recipe_ref = (
