@@ -3,6 +3,9 @@ from zoneinfo import ZoneInfo
 
 from fastapi import HTTPException
 
+from google.cloud.firestore_v1.base_query import FieldFilter
+from google.cloud.firestore_v1 import aggregation
+
 from app.firebase import store, firestore
 from app.models.Analytics import TrendPeriod, WasteTrend, WasteTrendInformation, WasteRating, WasteScore, WasteScoreSummary, ProductUsage, WasteRisk, ProductInsight, ProductInsightType, InsightScope
 from app.models.Product import ProductOutcome, WasteReason
@@ -67,6 +70,44 @@ AVOIDABLE_REASONS = [
     WasteReason.forgot.value,
     WasteReason.boughtTooMuch.value,
     WasteReason.storedWrong.value
+]
+
+PRODUCE_OPTIONS = [ 
+        "apple",
+        "banana",
+        "beetroot",
+        "cabbage",
+        "capsicum",
+        "carrot",
+        "cauliflower",
+        "chili pepper",
+        "corn",
+        "cucumber",
+        "eggplant",
+        "garlic",
+        "ginger",
+        "grapes",
+        "jalapeno",
+        "kiwi",
+        "lemon",
+        "lettuce",
+        "mango",
+        "onion",
+        "orange",
+        "paprika",
+        "pear",
+        "peas",
+        "pineapple",
+        "pomegranate",
+        "potato",
+        "raddish",
+        "soy beans",
+        "spinach",
+        "sweetcorn",
+        "sweetpotato",
+        "tomato",
+        "turnip",
+        "watermelon"
 ]
 
 class AnalyticsActions:
@@ -580,7 +621,9 @@ class AnalyticsActions:
         obj = {
                     "chosenProduce": produceItem.chosenProduce,
                     "createdAt": firestore.SERVER_TIMESTAMP,
-                    "createdBy": uid
+                    "createdBy": uid,
+                    "predictedConfidence": produceItem.predictedConfidence,
+                    "chosenConfidence": produceItem.chosenConfidence
         }
         #add to collection
         doc_ref.add(obj)
@@ -784,5 +827,49 @@ class AnalyticsActions:
                 best_time = latest_time
 
         return best_insight
+    
+
+    #refs
+    #https://firebase.google.com/docs/firestore/pipelines/stages/transformation/where
+    #https://firebase.google.com/docs/firestore/query-data/aggregation-queries
+    #https://stackoverflow.com/questions/65550168/get-number-of-documents-in-collection-firestore
+    def build_classification_stats(self):
+        
+        #want to add to full object at the end.
+        performance = {}
+        
+        for i in PRODUCE_OPTIONS:
+            collection_ref = store.collection("analytics").document("produceList").collection(i)
+
+            #get the count of objects equal to the same produce
+            equal_query = collection_ref.where("chosenProduce", "==", i)
+            count_query = equal_query.count()
+            equal_result = count_query.get()
+
+            not_equal_query = collection_ref.where("chosenProduce", "!=", i)
+            count_query = not_equal_query.count()
+            not_equal_result = count_query.get()
+
+            total = equal_result[0][0].value + not_equal_result[0][0].value
+
+            if equal_result[0][0].value > 0.0:
+                percentage = equal_result[0][0].value / total
+            else:
+                percentage = "Cannot calculate percentage"
+
+            produce = {
+                "total": total,
+                "correct": equal_result[0][0].value,
+                "incorrect": not_equal_result[0][0].value,
+                "percentCorrect": percentage
+            }
+
+            performance[i] = produce
+        
+        return performance
+            
+            
+            
+
 
 analytics_actions = AnalyticsActions()
