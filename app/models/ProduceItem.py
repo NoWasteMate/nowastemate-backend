@@ -8,3 +8,5 @@ class ProduceItem(BaseModel):
     chosenProduce: str
     createdAt: Optional[datetime] = None
     createdBy: Optional[str] = None
+    predictedConfidence: float
+    chosenConfidence: Optional[float] = None

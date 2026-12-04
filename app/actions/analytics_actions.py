@@ -621,7 +621,9 @@ class AnalyticsActions:
         obj = {
                     "chosenProduce": produceItem.chosenProduce,
                     "createdAt": firestore.SERVER_TIMESTAMP,
-                    "createdBy": uid
+                    "createdBy": uid,
+                    "predictedConfidence": produceItem.predictedConfidence,
+                    "chosenConfidence": produceItem.chosenConfidence
         }
         #add to collection
         doc_ref.add(obj)
