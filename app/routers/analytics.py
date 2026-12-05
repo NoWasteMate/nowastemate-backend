@@ -1,7 +1,8 @@
 from fastapi import APIRouter, Depends, Query
 
-from app.models.Analytics import TrendPeriod, WasteTrend, WasteScoreSummary, ProductUsage, ProductWasteRisk, ProductInsight
+from app.models.Analytics import TrendPeriod, WasteTrend, WasteScoreSummary, ProductUsage, ProductWasteRisk
 from app.models.ProduceItem import ProduceItem
+from app.models.ProductInsight import ProductInsight
 
 from app.actions.authorization_actions import authorization_actions
 from app.actions.analytics_actions import analytics_actions
