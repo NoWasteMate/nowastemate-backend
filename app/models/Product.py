@@ -5,6 +5,9 @@ from firebase_admin import firestore
 from typing import Annotated, Optional
 from pydantic import BaseModel, Field, StringConstraints
 from datetime import datetime 
+from app.models.ProductInsight import ProductInsight
+#https://stackoverflow.com/questions/744373/what-happens-when-using-mutual-or-circular-cyclic-imports
+
 
 #reference for enums: https://fastapi.tiangolo.com/tutorial/path-params/#compare-enumeration-members
 from enum import Enum
@@ -59,6 +62,10 @@ class Product(BaseModel):
     ownerId: Optional[str] = None
     ownerName: Optional[str] = None
     splitFrom: Optional[str] = None
+    #for notification setting tracking
+    notifyDaily: Optional[bool] = None
+    notifyNearExpiry: Optional[bool] = None
+    productInsight: Optional[ProductInsight] = None
 
 #subject to change
 class ProductUpdate(BaseModel):
@@ -68,6 +75,10 @@ class ProductUpdate(BaseModel):
     dateExpiration: Optional[datetime] = None
     #dateRemoved: Optional[str] = None
     #usedInRecipe: Optional[str] = None
+    #ensure these are updated
+    notifyDaily: Optional[bool] = None
+    notifyNearExpiry: Optional[bool] = None
+
 
 class ProductOutcomeUpdate(BaseModel):
     outcome: ProductOutcome
