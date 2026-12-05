@@ -26,3 +26,5 @@ class Recipe(BaseModel):
     category: RecipeCategory
     imageUrl: Optional[str] = None
     poolId: Optional[str] = None
+    # Defaults to empty because the AI response has no tags
+    dietaryRestrictions: list[str] = []

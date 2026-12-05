@@ -139,6 +139,9 @@ class RecipeActions:
         if options.mealType:
             recipe_json.category = options.mealType
 
+        # Copied from the user's profile so the AI model can't make up tags
+        recipe_json.dietaryRestrictions = dietary_restrictions
+
         products_by_id = {}
         for product in products:
             products_by_id[product["id"]] = product
@@ -338,12 +341,24 @@ class RecipeActions:
         for saved_recipe in self.get_all_recipes(uid):
             saved_pool_ids.append(saved_recipe.get("poolId"))
 
+        user_info = user_actions.get_current_user_info(uid)
+        user_restrictions = user_info["dietaryRestrictions"]
+
         suggestions = []
         for document in store.collection("recipePool").stream():
             if document.id in saved_pool_ids:
                 continue
 
             data = document.to_dict()
+
+            # Every restriction needs its own tag since Vegan doesn't cover Egg for example
+            covers_all = True
+            for restriction in user_restrictions:
+                if restriction not in data["dietaryRestrictions"]:
+                    covers_all = False
+            if not covers_all:
+                continue
+
             missing = 0
             owned = 0
             for ingredient in data["ingredients"]:
