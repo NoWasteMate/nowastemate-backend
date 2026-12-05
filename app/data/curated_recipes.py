@@ -1,5 +1,7 @@
 # Recipes written with an LLM (Opus 5.5) to fit the Recipe model
 # Product types checked against PRODUCT_TYPES
+# Dietary tags added by hand where the ingredients make them obvious
+# Spelled like the app's DietaryRestrictions so they match exactly
 CURATED_RECIPES = [
     {
         "recipeName": "Cheesy Scrambled Eggs",
@@ -19,6 +21,7 @@ CURATED_RECIPES = [
             "Stir slowly until just set, then fold in the cheese.",
         ],
         "category": "breakfast",
+        "dietaryRestrictions": ["Fish", "Keto", "Mustard", "Peanut", "Pescetarian", "Shellfish", "Soy", "Sugar", "Tree Nut", "Vegetarian", "Wheat"],
     },
     {
         "recipeName": "Chicken Fried Rice",
@@ -40,6 +43,7 @@ CURATED_RECIPES = [
             "Add the rice and fry until hot.",
         ],
         "category": "platedMain",
+        "dietaryRestrictions": ["Fish", "Milk", "Mustard", "Peanut", "Shellfish", "Soy", "Sugar", "Tree Nut", "Wheat"],
     },
     {
         "recipeName": "Tomato Garlic Pasta",
@@ -59,6 +63,7 @@ CURATED_RECIPES = [
             "Drain the pasta and toss it in the sauce.",
         ],
         "category": "pasta",
+        "dietaryRestrictions": ["Egg", "Fish", "Milk", "Mustard", "Peanut", "Pescetarian", "Shellfish", "Soy", "Sugar", "Tree Nut", "Vegan", "Vegetarian"],
     },
     {
         "recipeName": "Potato Carrot Soup",
@@ -78,6 +83,7 @@ CURATED_RECIPES = [
             "Blend until smooth.",
         ],
         "category": "soup",
+        "dietaryRestrictions": ["Egg", "Fish", "Milk", "Mustard", "Peanut", "Pescetarian", "Shellfish", "Soy", "Sugar", "Tree Nut", "Vegan", "Vegetarian", "Wheat"],
     },
     {
         "recipeName": "Spinach Grilled Cheese",
@@ -96,6 +102,7 @@ CURATED_RECIPES = [
             "Toast in a pan on both sides until the cheese melts.",
         ],
         "category": "handheld",
+        "dietaryRestrictions": ["Fish", "Mustard", "Peanut", "Pescetarian", "Shellfish", "Tree Nut", "Vegetarian"],
     },
 ]
 
