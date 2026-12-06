@@ -447,54 +447,74 @@ class ProductActions:
 
             #having difference of time available
             time = datetime.now(timezone.utc)
-
-            # if we see product was added very recently, it was likely in error
-            # this goes first and should take priority over any other cases
-            if created_at is not None and time - created_at <= timedelta(minutes=10):
-                return WasteReason.addedByMistake
-
-            # bought too much
-            if large_diff:
-                return WasteReason.boughtTooMuch
-
-            #the rules below need an expiry date (seeded products have none)
+            #just a guard, this should not be able to happen
+            if created_at is None:
+                return WasteReason.other
+            #produce scenario
             if expiration is None:
+
+                    # if we see product was added very recently, it was likely in error
+                # this goes first and should take priority over any other cases
+                if time - created_at <= timedelta(minutes=10):
+                    return WasteReason.addedByMistake
+
+                # bought too much
+                if large_diff:
+                    return WasteReason.boughtTooMuch
+
                 if stored_wrong:
                     return WasteReason.storedWrong
+                
+                if time - created_at >= timedelta(days=14) and category == "produce":
+                    return WasteReason.forgot
+                
+                if time - created_at >= timedelta(days=2) and category == "produce":
+                    return WasteReason.spoiledEarly
+                
                 return WasteReason.other
+            else:
 
-            time_since_creation = time - created_at if created_at is not None else None
-            time_to_expiry = time - expiration
+                # if we see product was added very recently, it was likely in error
+                # this goes first and should take priority over any other cases
+                if time - created_at <= timedelta(minutes=10):
+                    return WasteReason.addedByMistake
 
-            #a baseline to see if product is expired, so we dont have to keep checking
-            is_expired = expiration < time
+                # bought too much
+                if large_diff:
+                    return WasteReason.boughtTooMuch
+                    
+                time_since_creation = time - created_at
+                time_to_expiry = time - expiration
 
-            #Stored Wrong
-            if is_expired == False and stored_wrong:
-                return WasteReason.storedWrong
+                #a baseline to see if product is expired, so we dont have to keep checking
+                is_expired = expiration < time
 
-            #Bad Quality
-            if is_expired == False and time_to_expiry <= timedelta(days=-2) and time_since_creation is not None and time_since_creation < timedelta(days=1):
-                return WasteReason.badQuality             
-            
-            #Forgot about product
-            #if they have not marked it wasted for 3 days since expiry time, we suggest it may have been forgotten
-            if is_expired and time_to_expiry >= timedelta(days=3):
-                return WasteReason.forgot
-            
-            #Spoiled Early
-            #if there is still 2 days to expiry, and they are marking wasted, we should suggest spoiled early.
-            if is_expired == False and time_to_expiry <= timedelta(days=-2):
-                return WasteReason.spoiledEarly
-            
-            #Expired
-            #picks up if product is expired and no other cases above fit
-            if is_expired:
-                return WasteReason.expired
-            
-            #Baseline return if it doesn't fit any cases.
-            #if other is returned, I will make it not trigger the diagnostic in the UI
-            return WasteReason.other
+                #Stored Wrong
+                if is_expired == False and stored_wrong:
+                    return WasteReason.storedWrong
+
+                #Bad Quality
+                if is_expired == False and time_to_expiry <= timedelta(days=-2) and time_since_creation < timedelta(days=1):
+                    return WasteReason.badQuality             
+                
+                #Forgot about product
+                #if they have not marked it wasted for 3 days since expiry time, we suggest it may have been forgotten
+                if is_expired and time_to_expiry >= timedelta(days=3):
+                    return WasteReason.forgot
+                
+                #Spoiled Early
+                #if there is still 2 days to expiry, and they are marking wasted, we should suggest spoiled early.
+                if is_expired == False and time_to_expiry <= timedelta(days=-2):
+                    return WasteReason.spoiledEarly
+                
+                #Expired
+                #picks up if product is expired and no other cases above fit
+                if is_expired:
+                    return WasteReason.expired
+                
+                #Baseline return if it doesn't fit any cases.
+                #if other is returned, I will make it not trigger the diagnostic in the UI
+                return WasteReason.other
     
 
 product_actions = ProductActions()
