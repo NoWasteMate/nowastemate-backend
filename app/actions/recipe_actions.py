@@ -82,7 +82,7 @@ class RecipeActions:
         for recipe in recipes:
             recipe_ref = recipes_ref.document()
             batch.set(recipe_ref, {
-                **recipe.model_dump(),
+                **recipe.model_dump(exclude={"ownerId", "ownerName"}),
                 "createdAt": firestore.SERVER_TIMESTAMP
             })
 
@@ -205,7 +205,7 @@ class RecipeActions:
             return None
 
         # ingredientsUsed is kept so pool docs still read back as a Recip
-        pool_recipe = recipe.model_dump(exclude={"poolId"})
+        pool_recipe = recipe.model_dump(exclude={"poolId", "ownerId", "ownerName"})
         for ingredient in pool_recipe["ingredients"]:
             # productId points into the generating user's products so it shouldn't be copied. del as per pydantic docs.
             del ingredient["productId"]
@@ -270,6 +270,43 @@ class RecipeActions:
             recipes_list.append({"id": document.id, **document.to_dict()})
 
         return recipes_list
+
+    def get_family_recipes(self, uid: str):
+        members = family_actions.get_family_uids(uid)
+
+        if members is None:
+            raise HTTPException(status_code=404, detail="User does not have a family")
+
+        # collects every member's saved recipes
+        recipes = []
+
+        for member in members:
+            owner = store.collection("users").document(member).get().to_dict()
+            owner_name = owner.get("firstName") or owner.get("email")
+
+            recipes_ref = (
+                store.collection("users")
+                .document(member)
+                .collection("recipes")
+            )
+
+            for document in recipes_ref.stream():
+                recipes.append({"id": document.id, **document.to_dict(), "ownerId": member, "ownerName": owner_name})
+
+        return recipes
+
+    # reference to a recipe in the caller's or a family member's collection
+    def find_recipe_ref(self, uid: str, recipe_id: str):
+        members = family_actions.get_family_uids(uid)
+        if members is None:
+            members = [uid]
+
+        for member in members:
+            recipe_ref = store.collection("users").document(member).collection("recipes").document(recipe_id)
+
+            if recipe_ref.get().exists:
+                return recipe_ref
+        raise HTTPException(status_code=404, detail=f"Unable to find Recipe Id: {recipe_id}")
 
     def edit_recipe(self, uid: str, recipe_id: str, request: EditRecipeRequest):
         recipe_ref = (
@@ -403,18 +440,9 @@ class RecipeActions:
         return self.save_recipe_for_user(recipe=recipe, uid=uid)
 
     def add_recipe_feedback(self, uid: str, recipe_id: str, feedback: AddRecipeFeedbackRequest):
-        recipe_ref = (
-            store.collection('users')
-            .document(uid)
-            .collection('recipes')
-            .document(recipe_id)
-        )
+        # Family members can say they made each other's recipes too
+        recipe_ref = self.find_recipe_ref(uid, recipe_id)
         recipe_doc = recipe_ref.get()
-        if not recipe_doc.exists:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f"Unable to find Recipe Id: {recipe_id}"
-            )
 
         pool_id = recipe_doc.to_dict().get("poolId")
 
@@ -515,7 +543,7 @@ class RecipeActions:
         doc_ref = recipes_ref.document()
 
         doc_ref.set({
-            **recipe.model_dump(),
+            **recipe.model_dump(exclude={"ownerId", "ownerName"}),
             "createdAt": firestore.SERVER_TIMESTAMP
         })
         return {"id": doc_ref.id, "message": "Recipe added"}

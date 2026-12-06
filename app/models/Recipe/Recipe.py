@@ -28,3 +28,6 @@ class Recipe(BaseModel):
     poolId: Optional[str] = None
     # Defaults to empty because the AI response has no tags
     dietaryRestrictions: list[str] = []
+    # Only filled in on the family list, never saved
+    ownerId: Optional[str] = None
+    ownerName: Optional[str] = None
