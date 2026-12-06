@@ -33,6 +33,10 @@ def generate_recipe_from_products(request: GenerateRecipeRequest, user = Depends
 def get_all_recipes(user = Depends(authorization_actions.verify_user_token)):
     return recipe_actions.get_all_recipes(user["uid"])
 
+@router.get("/familyRecipes", description="Return every family member's saved recipes with the owner's name", tags=['Recipes'])
+def get_family_recipes(user = Depends(authorization_actions.verify_user_token)):
+    return recipe_actions.get_family_recipes(user["uid"])
+
 @router.delete("/deleteRecipe/{recipe_id}", description="Remove recipe from user by ID", tags=['Recipes'])
 def remove_recipe_by_id(recipe_id: str, user = Depends(authorization_actions.verify_user_token)):
     return recipe_actions.remove_recipe_by_id(user["uid"], recipe_id)
