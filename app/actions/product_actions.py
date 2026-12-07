@@ -208,7 +208,8 @@ class ProductActions:
         if current.get("outcome", ProductOutcome.active.value) != ProductOutcome.active.value:
             raise HTTPException(status_code=409, detail="Product Already Marked")
 
-        if "name" in update_data:
+        # Edit always sends the name so only redo the type on a real rename
+        if "name" in update_data and update_data["name"] != current.get("name"):
             product_type, product_type_source = normalize_name(update_data["name"])
             update_data["productType"] = product_type
             update_data["productTypeSource"] = product_type_source
