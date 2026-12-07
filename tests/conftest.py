@@ -58,6 +58,26 @@ def make_product(uid):
     return create_product
 
 
+# Same idea for a saved recipe, with no image or pool link unless a test passes one
+@pytest.fixture
+def make_recipe(uid):
+
+    def create_recipe(owner = None, **fields):
+        data = {
+            "recipeName": "Pancakes", "description": "Quick breakfast", "prepTime": 5, "cookTime": 10,
+            "servings": 2, "ingredientsUsed": 1,
+            "ingredients": [{"name": "Milk", "quantity": 1, "unit": "cup"}],
+            "instructions": ["Mix", "Cook"], "category": "breakfast",
+            "createdAt": datetime.now(timezone.utc),
+            **fields,
+        }
+        ref = store.collection("users").document(owner or uid).collection("recipes").document()
+        ref.set(data)
+        return ref.id
+
+    return create_recipe
+
+
 # Putting the test user in a family with one other made-up user
 @pytest.fixture
 def family(uid, client):
@@ -72,5 +92,5 @@ def family(uid, client):
     # after yielding, we delete the users and family to ensure clean database
     yield member_uid
 
-    store.recursive_delete(store.collection("user").document(member_uid))
+    store.recursive_delete(store.collection("users").document(member_uid))
     family_ref.delete()

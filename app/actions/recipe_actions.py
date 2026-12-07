@@ -281,7 +281,7 @@ class RecipeActions:
         recipes = []
 
         for member in members:
-            owner = store.collection("users").document(member).get().to_dict()
+            owner = store.collection("users").document(member).get().to_dict() or {}
             owner_name = owner.get("firstName") or owner.get("email")
 
             recipes_ref = (
@@ -302,7 +302,12 @@ class RecipeActions:
             members = [uid]
 
         for member in members:
-            recipe_ref = store.collection("users").document(member).collection("recipes").document(recipe_id)
+            recipe_ref = (
+                store.collection("users")
+                .document(member)
+                .collection("recipes")
+                .document(recipe_id)
+            )
 
             if recipe_ref.get().exists:
                 return recipe_ref
