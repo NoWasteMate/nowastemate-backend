@@ -16,19 +16,19 @@ def test_create_family(client, uid):
     #ensuring the user now has a family id
     assert fam_id is not None
 
-    fam_doc = store.collection("family").document(fam_id)
+    fam_ref = store.collection("family").document(fam_id)
 
-    fam_ref = fam_doc.get()
+    fam_doc_ref = fam_ref.get()
     #ensuring the family exists
-    assert fam_ref.exists
+    assert fam_doc_ref.exists
 
-    fam_obj = fam_ref.to_dict()
+    fam_obj = fam_doc_ref.to_dict()
     #ensuring the values in the family are as expected
     assert fam_obj["members"] == [uid]
     assert fam_obj["title"] == "test"
     assert fam_obj["ownerId"] == uid
     #cleanup
-    fam_doc.delete()
+    fam_ref.delete()
 
 def test_delete_family(client, uid):
 
@@ -60,22 +60,60 @@ def test_delete_family(client, uid):
     #ensure family no longer exists
     assert fam_doc is None
 
+def test_get_family(client, uid):
+    #set up test family
+    fam_ref = store.collection("family").document()
 
+    fam_ref.set({
+        "members": [uid],
+        "title": "test-get",
+        "ownerId": uid
+    })
+    store.collection("users").document(uid).update({"familyId": fam_ref.id})
 
+    fam_check = fam_ref.get()
+    #check it exists as expected prior
+    assert fam_check.exists
+    response = client.get("/family")
+    #check successful call
+    assert response.status_code == 200
 
+    fam_doc = store.collection("family").document(fam_ref.id).get().to_dict()
 
+    #ensuring the values in the family are as expected
+    assert fam_doc["members"] == [uid]
+    assert fam_doc["title"] == "test-get"
+    assert fam_doc["ownerId"] == uid
 
-    
-    
+    #cleanup
+    fam_ref.delete()
 
+def test_edit_family_name(client, uid):
+    #set up test family
+    fam_ref = store.collection("family").document()
 
+    fam_ref.set({
+        "members": [uid],
+        "title": "test",
+        "ownerId": uid
+    })
+    store.collection("users").document(uid).update({"familyId": fam_ref.id})
 
+    fam_check = fam_ref.get()
+    #check it exists as expected prior
+    assert fam_check.exists
 
-    
+    new_name = {"title": "new-name"}
 
+    response = client.put("/family_name", json=new_name)
+    #check successful call
+    assert response.status_code == 200
 
+    fam_check = fam_ref.get().to_dict()
+    #check that new name matches expected value
+    assert fam_check["title"] == "new-name"
 
-#def test_join_family(client, uid):
+    #cleanup
+    fam_ref.delete()
 
-#    family_join_code = 
 
