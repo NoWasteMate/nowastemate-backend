@@ -45,6 +45,15 @@ The API runs at `http://127.0.0.1:8000`, with docs at `http://127.0.0.1:8000/doc
 
 To test on a real iPhone on the same Wi-Fi, start the server with `fastapi dev app/main.py --host 0.0.0.0`, then point the app at it. See [Using a local backend](https://github.com/NoWasteMate/nowastemate-app#using-a-local-backend).
 
+## Tests
+
+The test suite runs against the configured Firebase project using your `gcloud` credentials and cleans up its test data after each run.
+
+```sh
+pip install pytest
+python -m pytest
+```
+
 ## Deployment
 
 Every merge to `main` deploys to Cloud Run (`nowastemate-backend-git`, `northamerica-northeast2`) using the `Dockerfile`. API keys come from Secret Manager there, not `.env`.
